@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Home",
+    "title": "Game Hub",
+    "description": "",
+    "url": "/",
+    "depth": 0,
+    "order": -1000,
+    "noindex": false,
+    "lastmod": "2026-11-29",
+    "showInUI": true,
+    "parent": "/"
+  },
+  {
+    "name": "Accounts",
+    "title": "StarHub Accounts - YouTube Style",
+    "description": "",
+    "url": "/accounts/",
+    "depth": 1,
+    "order": 100,
+    "noindex": false,
+    "lastmod": "2026-11-29",
+    "showInUI": true,
+    "parent": "/"
+  },
+  {
+    "name": "Details",
+    "title": "StarHub Details - Play Store Details",
+    "description": "",
+    "url": "/store/apps/details/",
+    "depth": 3,
+    "order": 100,
+    "noindex": false,
+    "lastmod": "2026-11-29",
+    "showInUI": false,
+    "parent": "/store/apps/"
+  },
+  {
+    "name": "Settings",
+    "title": "StarHub Settings - Google Style",
+    "description": "",
+    "url": "/settings/",
+    "depth": 1,
+    "order": 100,
+    "noindex": false,
+    "lastmod": "2026-11-29",
+    "showInUI": true,
+    "parent": "/"
+  }
+]
