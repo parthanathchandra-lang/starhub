@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Starhubigdp</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#000000">
+  <link rel="apple-touch-icon" href="./icons/icon-512.png">
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://cdn.statically.io" crossorigin>
+
+  <link rel="stylesheet" href="./css/nav.css">
+
+  <script type="speculationrules">
+  {
+    "prerender": [
+      {
+        "where": {
+          "and": [
+            { "href_matches": "./*" },
+            { "not": { "href_matches": "./logout*" } }
+          ]
+        },
+        "eagerness": "moderate"
+      }
+    ],
+    "prefetch": [
+      {
+        "where": { "href_matches": "./*" },
+        "eagerness": "conservative"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+
+  <nav id="main-nav" aria-label="Primary navigation"></nav>
+
+  <main style="padding: 20px; font-family: system-ui, sans-serif;">
+    <h1>Welcome to Starhubigdp</h1>
+    <p>Offline support aur fast navigation ke saath ready hai.</p>
+
+    <button id="installBtn" type="button" onclick="installApp()" style="display:none; padding:10px 16px; background:#000; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+      Install Karein
+    </button>
+    <button type="button" onclick="sharePage()" style="padding:10px 16px; background:#eee; color:#000; border:1px solid #ccc; border-radius:6px; cursor:pointer;">
+      Share Karein
+    </button>
+  </main>
+
+  <script src="./js/nav.js" defer></script>
+</body>
+</html>
