@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact - Starhubigdp</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#01875f">
+  <link rel="apple-touch-icon" href="./icons/icon-512.png">
+  <link rel="stylesheet" href="./css/nav.css">
+</head>
+<body>
+  <nav id="main-nav" aria-label="Primary navigation"></nav>
+  <main style="padding: 20px; font-family: system-ui, sans-serif; max-width: 800px; margin: auto;">
+    <h1>Contact Starhubigdp</h1>
+    <p>Koi suggestion hai, collection add karna hai, ya koi problem hai? Neeche details likhein.</p>
+
+    <form id="contactForm" style="display: flex; flex-direction: column; gap: 12px; max-width: 420px;">
+      <label>
+        Naam
+        <input id="contactName" type="text" required style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #ccc; border-radius: 8px; margin-top: 4px;">
+      </label>
+      <label>
+        Email
+        <input id="contactEmail" type="email" required style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #ccc; border-radius: 8px; margin-top: 4px;">
+      </label>
+      <label>
+        Message
+        <textarea id="contactMessage" required rows="4" style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #ccc; border-radius: 8px; margin-top: 4px;"></textarea>
+      </label>
+      <button type="submit" style="padding: 12px; background: #01875f; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">
+        Bhejo
+      </button>
+    </form>
+
+    <p id="contactStatus" role="status" style="margin-top: 12px; font-weight: 600;"></p>
+    <p style="margin-top: 20px;">
+      <a href="./index.html">← Home Pe Wapas Jao</a> | <a href="./about.html">About Dekho →</a>
+    </p>
+  </main>
+
+  <script src="./js/nav.js" defer></script>
+  <script>
+    document.getElementById("contactForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      document.getElementById("contactStatus").textContent =
+        "Draft note saved locally on this screen. Connect a form/API endpoint to deliver messages.";
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>
