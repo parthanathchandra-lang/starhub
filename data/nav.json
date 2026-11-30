@@ -1,5 +1,17 @@
 [
   {
+    "name": "Home",
+    "title": "Starhubigdp",
+    "description": "",
+    "url": "/",
+    "depth": 0,
+    "order": -1000,
+    "noindex": false,
+    "lastmod": "2026-11-30",
+    "showInUI": true,
+    "parent": "/"
+  },
+  {
     "name": "Accounts",
     "title": "StarHub Accounts - YouTube Style",
     "description": "",
