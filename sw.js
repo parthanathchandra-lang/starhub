@@ -1,44 +1,42 @@
-// sw.js - Starhubigdp (StarHub) Offline Shell & Network-First Service Worker
-const CACHE = "starhubigdp-v5";
-
-const SHELL = [
+const CACHE_NAME = "starhubigdp-v7";
+const CORE_ASSETS = [
   "./",
   "./index.html",
+  "./about.html",
+  "./contact.html",
   "./offline.html",
   "./manifest.json",
-  "./config.js",
   "./css/nav.css",
   "./js/nav.js",
   "./data/nav.json",
+  "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
 
-async function warmShell(cache) {
-  for (const item of SHELL) {
-    try {
-      await cache.add(item);
-    } catch {
-      // Skip any optional file (e.g., config.js or offline.html) if not present
-    }
-  }
-}
-
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => warmShell(cache))
+    caches.open(CACHE_NAME)
+      .then(async (cache) => {
+        for (const url of CORE_ASSETS) {
+          try {
+            await cache.add(url);
+          } catch {
+            console.warn("Skip missing asset:", url);
+          }
+        }
+      })
       .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))
-    );
-    await self.clients.claim();
-  })());
+  event.waitUntil(
+    caches.keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", (event) => {
@@ -49,33 +47,48 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  event.respondWith((async () => {
-    try {
-      const res = await fetch(req);
-      if (res && res.ok) {
-        const cache = await caches.open(CACHE);
-        cache.put(req, res.clone());
-      }
-      return res;
-    } catch {
-      const cached = await caches.match(req);
-      if (cached) return cached;
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cachedPage = await caches.match(req);
+          if (cachedPage) return cachedPage;
 
-      if (req.mode === "navigate") {
-        return (
-          (await caches.match("./index.html")) ||
-          (await caches.match("./offline.html")) ||
-          new Response(
+          const offlinePage = await caches.match("./offline.html");
+          if (offlinePage) return offlinePage;
+
+          return new Response(
             "<h1>Starhubigdp - Offline</h1><p>Internet connection unavailable.</p>",
             {
               status: 503,
               headers: { "Content-Type": "text/html; charset=utf-8" }
             }
-          )
-        );
-      }
+          );
+        })
+    );
+    return;
+  }
 
-      return new Response("Offline", { status: 503 });
-    }
-  })());
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      const net = fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => cached);
+
+      return cached || net;
+    })
+  );
 });
