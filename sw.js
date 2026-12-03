@@ -1,14 +1,18 @@
-/* sw.js — Final Zero-Dependency Service Worker (v2.2.0) */
-const CACHE_VERSION = "v2.2.0";
-const STATIC_CACHE = `starhub-static-${CACHE_VERSION}`;
-const RUNTIME_CACHE = `starhub-runtime-${CACHE_VERSION}`;
-const MAX_RUNTIME_ENTRIES = 80;
+/* sw.js — Zero-Dependency Service Worker (v2.3.0) */
+const CACHE_VERSION = "v2.3.0";
+const CACHE_PREFIX = "starhub-";
+const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
+const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
+
+const MAX_RUNTIME_ENTRIES = 100;
 const NETWORK_TIMEOUT_MS = 4000;
+const OFFLINE_FALLBACK_HTML =
+  '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:540px;margin:12vh auto;padding:0 20px;line-height:1.5;color:#111}button{margin-top:12px;padding:8px 14px;cursor:pointer}</style><h1>Starhub — Offline</h1><p>No internet connection right now. Cached pages and media remain available.</p><button onclick="location.reload()">Retry</button></html>';
 
 const SCOPE_URL = self.registration.scope;
 const resolveUrl = (path) => new URL(path, SCOPE_URL).href;
 
-// 1. Verified core shell files (keep strictly to files that exist right now)
+// 1. Verified core shell files (must exist for reliable offline shell)
 const CORE_PRECACHE_PATHS = [
   "./",
   "./index.html",
@@ -18,10 +22,11 @@ const CORE_PRECACHE_PATHS = [
   "./js/app.js"
 ];
 
-// 2. Optional / future-planned assets (cached if present; safely skipped if missing or 404)
+// 2. Optional / future-planned files (cached if available; silently skipped if 404/missing)
 const PLANNED_PRECACHE_PATHS = [
   "./about.html",
   "./contact.html",
+  "./watch.html",
   "./config.js",
   "./css/nav.css",
   "./css/tokens.css",
@@ -43,14 +48,21 @@ const PLANNED_PRECACHE_PATHS = [
   "./icons/icon-512.png"
 ];
 
-const STATIC_DESTINATIONS = new Set(["style", "script", "font", "image"]);
+const STATIC_DESTINATIONS = new Set(["style", "script", "font", "image", "audio", "video"]);
 const trimLocks = new Map();
 
 function isCacheableResponse(response) {
-  if (!response || !response.ok || response.status !== 200) return false;
-  if (response.type === "opaque" || response.type === "partial") return false;
+  if (!response || response.status !== 200) return false;
+  if (response.type === "opaque" || response.type === "opaqueredirect" || response.type === "partial") {
+    return false;
+  }
+
   const cacheControl = response.headers.get("Cache-Control") || "";
-  if (/no-store/i.test(cacheControl)) return false;
+  if (/\b(no-store|private)\b/i.test(cacheControl)) return false;
+
+  const vary = response.headers.get("Vary") || "";
+  if (vary.trim() === "*") return false;
+
   return true;
 }
 
@@ -65,6 +77,7 @@ async function fetchWithTimeout(request, timeoutMs = NETWORK_TIMEOUT_MS) {
 }
 
 function trimCache(cacheName, maxEntries = MAX_RUNTIME_ENTRIES) {
+  if (maxEntries <= 0) return Promise.resolve();
   if (trimLocks.has(cacheName)) {
     return trimLocks.get(cacheName);
   }
@@ -74,8 +87,11 @@ function trimCache(cacheName, maxEntries = MAX_RUNTIME_ENTRIES) {
       const cache = await caches.open(cacheName);
       const keys = await cache.keys();
       if (keys.length <= maxEntries) return;
+
       const excess = keys.length - maxEntries;
-      await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
+      await Promise.allSettled(
+        keys.slice(0, excess).map((key) => cache.delete(key))
+      );
     } finally {
       trimLocks.delete(cacheName);
     }
@@ -85,9 +101,43 @@ function trimCache(cacheName, maxEntries = MAX_RUNTIME_ENTRIES) {
   return task;
 }
 
+async function safePutCache(cache, requestOrUrl, response) {
+  if (!isCacheableResponse(response)) return;
+  try {
+    await cache.put(requestOrUrl, response.clone());
+  } catch {
+    // Ignore quota or invalid-request cache write errors
+  }
+}
+
+async function collectManifestPaths() {
+  try {
+    const manifestUrl = resolveUrl("./manifest.json");
+    const res = await fetch(new Request(manifestUrl, { cache: "no-cache" }));
+    if (!res.ok) return [];
+    const data = await res.json();
+    const discovered = new Set();
+
+    if (data && typeof data.start_url === "string") {
+      discovered.add(data.start_url);
+    }
+    if (Array.isArray(data && data.icons)) {
+      for (const icon of data.icons) {
+        if (icon && typeof icon.src === "string") {
+          discovered.add(icon.src);
+        }
+      }
+    }
+    return Array.from(discovered);
+  } catch {
+    return [];
+  }
+}
+
 async function precacheList(cache, paths, { logMissing = false } = {}) {
+  const uniquePaths = Array.from(new Set(paths.filter(Boolean)));
   await Promise.allSettled(
-    paths.map(async (path) => {
+    uniquePaths.map(async (path) => {
       try {
         const url = resolveUrl(path);
         const req = new Request(url, { cache: "no-cache" });
@@ -110,9 +160,11 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(STATIC_CACHE);
+      const manifestPaths = await collectManifestPaths();
+      const allOptionalPaths = [...PLANNED_PRECACHE_PATHS, ...manifestPaths];
+
       await precacheList(cache, CORE_PRECACHE_PATHS, { logMissing: true });
-      await precacheList(cache, PLANNED_PRECACHE_PATHS, { logMissing: false });
-      await self.skipWaiting();
+      await precacheList(cache, allOptionalPaths, { logMissing: false });
     })()
   );
 });
@@ -122,9 +174,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(
+      await Promise.allSettled(
         keys
-          .filter((key) => !allowedCaches.has(key))
+          .filter((key) => key.startsWith(CACHE_PREFIX) && !allowedCaches.has(key))
           .map((key) => caches.delete(key))
       );
       await trimCache(RUNTIME_CACHE, MAX_RUNTIME_ENTRIES);
@@ -134,8 +186,12 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
+  if (!event.data || typeof event.data !== "object") return;
+
+  if (event.data.type === "SKIP_WAITING") {
     self.skipWaiting();
+  } else if (event.data.type === "CLEAR_RUNTIME_CACHE") {
+    event.waitUntil(caches.delete(RUNTIME_CACHE));
   }
 });
 
@@ -147,25 +203,26 @@ async function handleNavigationRequest(event) {
   try {
     const networkResponse = await fetchWithTimeout(request);
     if (isCacheableResponse(networkResponse)) {
-      await runtimeCache.put(request, networkResponse.clone());
+      await safePutCache(runtimeCache, request, networkResponse);
       await trimCache(RUNTIME_CACHE, MAX_RUNTIME_ENTRIES);
     }
     return networkResponse;
   } catch {
     const exactMatch =
-      (await runtimeCache.match(request)) || (await staticCache.match(request));
+      (await runtimeCache.match(request, { ignoreSearch: false })) ||
+      (await runtimeCache.match(request, { ignoreSearch: true })) ||
+      (await staticCache.match(request, { ignoreSearch: true }));
+
     if (exactMatch) return exactMatch;
 
     const offlinePage = await staticCache.match(resolveUrl("./offline.html"));
     if (offlinePage) return offlinePage;
 
-    return new Response(
-      '<!doctype html><html lang="en"><meta charset="utf-8"><title>Offline</title><h1>Starhubigdp - Offline</h1><p>Internet connection unavailable.</p></html>',
-      {
-        status: 503,
-        headers: { "Content-Type": "text/html; charset=utf-8" }
-      }
-    );
+    return new Response(OFFLINE_FALLBACK_HTML, {
+      status: 503,
+      statusText: "Service Unavailable",
+      headers: { "Content-Type": "text/html; charset=utf-8" }
+    });
   }
 }
 
@@ -180,7 +237,7 @@ async function handleStaticAssetRequest(event) {
   const revalidatePromise = fetch(request)
     .then(async (networkResponse) => {
       if (isCacheableResponse(networkResponse)) {
-        await runtimeCache.put(request, networkResponse.clone());
+        await safePutCache(runtimeCache, request, networkResponse);
         await trimCache(RUNTIME_CACHE, MAX_RUNTIME_ENTRIES);
       }
       return networkResponse;
@@ -193,7 +250,12 @@ async function handleStaticAssetRequest(event) {
   }
 
   const networkResponse = await revalidatePromise;
-  return networkResponse || Response.error();
+  if (networkResponse) return networkResponse;
+
+  return new Response("", {
+    status: 504,
+    statusText: "Gateway Timeout"
+  });
 }
 
 self.addEventListener("fetch", (event) => {
