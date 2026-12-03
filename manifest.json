@@ -1,14 +1,13 @@
 {
-  "name": "Starhubigdp",
+  "name": "StarHub Media, Feeds & AI Hub",
   "short_name": "StarHub",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#ffffff",
-  "theme_color": "#01875f",
-  "description": "Starhubigdp platform with fast navigation, offline access, and curated collections.",
+  "background_color": "#0e1015",
+  "theme_color": "#ef4444",
+  "description": "Zero-dependency static video feed, aggregated dev feeds, search hub, per-user library, and multi-AI workspace.",
   "icons": [
     {
       "src": "./icons/icon-512.png",
@@ -26,7 +25,7 @@
   "shortcuts": [
     {
       "name": "Play Store",
-      "url": "./index.html?filter=playstore",
+      "url": "./?filter=playstore",
       "icons": [
         {
           "src": "./icons/icon-512.png",
@@ -37,7 +36,7 @@
     },
     {
       "name": "YouTube",
-      "url": "./index.html?filter=youtube",
+      "url": "./?filter=youtube",
       "icons": [
         {
           "src": "./icons/icon-512.png",
@@ -48,7 +47,7 @@
     },
     {
       "name": "Creator Studio",
-      "url": "./index.html#creator",
+      "url": "./#creator",
       "icons": [
         {
           "src": "./icons/icon-512.png",
