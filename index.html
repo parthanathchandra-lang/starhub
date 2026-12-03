@@ -1,18 +1,19 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Starhubigdp</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StarHub — Video, Feeds, Search & Multi-AI Hub</title>
 
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#000000">
-  <link rel="apple-touch-icon" href="./icons/icon-512.png">
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0e1015" />
+  <link rel="apple-touch-icon" href="./icons/icon-512.png" />
 
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://cdn.statically.io" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://cdn.statically.io" crossorigin />
 
-  <link rel="stylesheet" href="./css/nav.css">
+  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/nav.css" />
 
   <script type="speculationrules">
   {
@@ -37,21 +38,131 @@
   </script>
 </head>
 <body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="Toggle navigation">☰</button>
+      <a href="#/" data-route="/" class="brand">▶ StarHub</a>
+      <span id="regionBadge" class="badge">GLOBAL • 18+</span>
+      <span id="netBadge" class="badge badge-muted">Online</span>
+    </div>
 
-  <nav id="main-nav" aria-label="Primary navigation"></nav>
+    <form id="searchForm" class="search-bar" role="search">
+      <input
+        id="searchInput"
+        type="search"
+        placeholder="Search hub videos, channels, or open Google / Brave..."
+        autocomplete="off"
+      />
+      <button type="submit" class="btn-primary">Search</button>
+    </form>
 
-  <main style="padding: 20px; font-family: system-ui, sans-serif;">
-    <h1>Welcome to Starhubigdp</h1>
-    <p>Offline support aur fast navigation ke saath ready hai.</p>
+    <div class="topbar-right">
+      <button id="installBtn" type="button" class="btn-secondary hidden">Install Karein</button>
+      <button id="shareBtn" type="button" class="btn-secondary">Share Karein</button>
+      <select id="userSelect" aria-label="Switch active profile">
+        <option value="u_alex">Alex (Creator/Viewer)</option>
+        <option value="u_maya">Maya (Viewer)</option>
+      </select>
+      <button id="ageBtn" class="btn-secondary" type="button">Age Status</button>
+    </div>
+  </header>
 
-    <button id="installBtn" type="button" onclick="installApp()" style="display:none; padding:10px 16px; background:#000; color:#fff; border:none; border-radius:6px; cursor:pointer;">
-      Install Karein
-    </button>
-    <button type="button" onclick="sharePage()" style="padding:10px 16px; background:#eee; color:#000; border:1px solid #ccc; border-radius:6px; cursor:pointer;">
-      Share Karein
-    </button>
-  </main>
+  <nav id="main-nav" aria-label="Primary PWA navigation"></nav>
+
+  <div class="shell">
+    <aside id="sidebar" class="sidebar">
+      <nav aria-label="Main navigation">
+        <a href="#/" data-route="/" class="nav-link">🏠 Home</a>
+        <a href="#/trending" data-route="/trending" class="nav-link">🔥 Trending</a>
+        <a href="#/feeds" data-route="/feeds" class="nav-link">🌐 Feeds &amp; Maps</a>
+        <a href="#/search" data-route="/search" class="nav-link">🔎 Search &amp; Web</a>
+        <a href="#/library" data-route="/library" class="nav-link">📚 Library</a>
+        <a href="#/ai" data-route="/ai" class="nav-link">🤖 AI Hub</a>
+        <a href="#/studio" data-route="/studio" class="nav-link">🎬 Studio &amp; Ledger</a>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Per-User Isolation &amp; Local-First:</strong><br />
+        History, Watch Later, likes, AI threads, and preferences stay scoped to the active profile, backed by <code>localStorage</code> + IndexedDB cache snapshots.
+      </div>
+    </aside>
+
+    <main id="appView" class="main-view" aria-live="polite"></main>
+  </div>
+
+  <!-- Age Verification Modal -->
+  <div id="ageModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ageModalTitle">
+    <div class="modal-card">
+      <h2 id="ageModalTitle">Age Verification</h2>
+      <p id="ageModalMsg" class="meta">Enter your birth year to verify regional age eligibility.</p>
+      <div class="field">
+        <label for="birthYearInput">Birth Year</label>
+        <input id="birthYearInput" type="number" min="1900" max="2026" placeholder="e.g., 1996" />
+      </div>
+      <div class="modal-actions">
+        <button id="cancelAgeBtn" class="btn-secondary" type="button">Cancel</button>
+        <button id="confirmAgeBtn" class="btn-primary" type="button">Verify</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let deferredPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredPrompt = event;
+      const installBtn = document.getElementById("installBtn");
+      if (installBtn) installBtn.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      const installBtn = document.getElementById("installBtn");
+      if (installBtn) installBtn.classList.add("hidden");
+    });
+
+    async function installApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice.catch(() => null);
+      deferredPrompt = null;
+      const installBtn = document.getElementById("installBtn");
+      if (installBtn) installBtn.classList.add("hidden");
+    }
+
+    async function sharePage() {
+      const shareData = {
+        title: document.title || "StarHub",
+        text: "StarHub — Video, Feeds, Search & Multi-AI Hub",
+        url: window.location.href
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch {
+          // User cancelled or share failed; fall back to clipboard
+        }
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          alert("Link copied to clipboard.");
+          return;
+        } catch {
+          // Ignore clipboard error
+        }
+      }
+      alert(window.location.href);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("installBtn")?.addEventListener("click", installApp);
+      document.getElementById("shareBtn")?.addEventListener("click", sharePage);
+    });
+  </script>
 
   <script src="./js/nav.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
