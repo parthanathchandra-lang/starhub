@@ -1,13 +1,13 @@
 [
   {
     "name": "Home",
-    "title": "Starhubigdp",
+    "title": "StarHub — Video, Feeds, Search & Multi-AI Hub",
     "description": "",
     "url": "/",
     "depth": 0,
     "order": -1000,
     "noindex": false,
-    "lastmod": "2026-11-30",
+    "lastmod": "2026-12-03",
     "showInUI": true,
     "parent": "/"
   },
@@ -19,7 +19,7 @@
     "depth": 1,
     "order": 100,
     "noindex": false,
-    "lastmod": "2026-11-30",
+    "lastmod": "2026-12-03",
     "showInUI": true,
     "parent": "/"
   },
@@ -31,7 +31,7 @@
     "depth": 3,
     "order": 100,
     "noindex": false,
-    "lastmod": "2026-11-30",
+    "lastmod": "2026-12-03",
     "showInUI": false,
     "parent": "/store/apps/"
   },
@@ -43,7 +43,7 @@
     "depth": 1,
     "order": 100,
     "noindex": false,
-    "lastmod": "2026-11-30",
+    "lastmod": "2026-12-03",
     "showInUI": true,
     "parent": "/"
   }
