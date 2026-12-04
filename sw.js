@@ -1,38 +1,40 @@
-/* sw.js — Zero-Dependency Service Worker (v2.3.0) */
-const CACHE_VERSION = "v2.3.0";
+ /* sw.js — Zero-Dependency Service Worker (v2.4.0) */
+const CACHE_VERSION = "v2.4.0";
 const CACHE_PREFIX = "starhub-";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const MAX_RUNTIME_ENTRIES = 100;
 const NETWORK_TIMEOUT_MS = 4000;
+
 const OFFLINE_FALLBACK_HTML =
   '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:540px;margin:12vh auto;padding:0 20px;line-height:1.5;color:#111}button{margin-top:12px;padding:8px 14px;cursor:pointer}</style><h1>Starhub — Offline</h1><p>No internet connection right now. Cached pages and media remain available.</p><button onclick="location.reload()">Retry</button></html>';
 
 const SCOPE_URL = self.registration.scope;
 const resolveUrl = (path) => new URL(path, SCOPE_URL).href;
 
-// 1. Verified core shell files (must exist for reliable offline shell)
+// 1. Verified core shell files
 const CORE_PRECACHE_PATHS = [
   "./",
   "./index.html",
   "./offline.html",
   "./manifest.json",
   "./css/styles.css",
+  "./css/nav.css",
+  "./js/starhub-core.js",
+  "./js/nav.js",
   "./js/app.js"
 ];
 
-// 2. Optional / future-planned files (cached if available; silently skipped if 404/missing)
+// 2. Optional / planned files (cached when available; ignored if missing)
 const PLANNED_PRECACHE_PATHS = [
   "./about.html",
   "./contact.html",
   "./watch.html",
   "./config.js",
-  "./css/nav.css",
   "./css/tokens.css",
   "./css/layout.css",
   "./css/components.css",
-  "./js/nav.js",
   "./js/router.js",
   "./js/state.js",
   "./js/idb-sync.js",
@@ -53,7 +55,11 @@ const trimLocks = new Map();
 
 function isCacheableResponse(response) {
   if (!response || response.status !== 200) return false;
-  if (response.type === "opaque" || response.type === "opaqueredirect" || response.type === "partial") {
+  if (
+    response.type === "opaque" ||
+    response.type === "opaqueredirect" ||
+    response.type === "partial"
+  ) {
     return false;
   }
 
@@ -101,6 +107,20 @@ function trimCache(cacheName, maxEntries = MAX_RUNTIME_ENTRIES) {
   return task;
 }
 
+async function pruneCacheFraction(cacheName, fraction = 0.5) {
+  const clamped = Math.min(Math.max(fraction, 0), 1);
+  if (clamped <= 0) return;
+
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  const dropCount = Math.ceil(keys.length * clamped);
+  if (dropCount <= 0) return;
+
+  await Promise.allSettled(
+    keys.slice(0, dropCount).map((key) => cache.delete(key))
+  );
+}
+
 async function safePutCache(cache, requestOrUrl, response) {
   if (!isCacheableResponse(response)) return;
   try {
@@ -140,7 +160,7 @@ async function precacheList(cache, paths, { logMissing = false } = {}) {
     uniquePaths.map(async (path) => {
       try {
         const url = resolveUrl(path);
-        const req = new Request(url, { cache: "no-cache" });
+        const req = new Request(url, { cache: "reload" });
         const res = await fetch(req);
         if (isCacheableResponse(res)) {
           await cache.put(url, res);
@@ -165,6 +185,7 @@ self.addEventListener("install", (event) => {
 
       await precacheList(cache, CORE_PRECACHE_PATHS, { logMissing: true });
       await precacheList(cache, allOptionalPaths, { logMissing: false });
+      await self.skipWaiting();
     })()
   );
 });
@@ -192,8 +213,26 @@ self.addEventListener("message", (event) => {
     self.skipWaiting();
   } else if (event.data.type === "CLEAR_RUNTIME_CACHE") {
     event.waitUntil(caches.delete(RUNTIME_CACHE));
+  } else if (event.data.type === "PRUNE_RUNTIME_CACHE") {
+    const fraction = typeof event.data.fraction === "number" ? event.data.fraction : 0.5;
+    event.waitUntil(pruneCacheFraction(RUNTIME_CACHE, fraction));
   }
 });
+
+async function handleApiRequest(event) {
+  try {
+    return await fetchWithTimeout(event.request);
+  } catch {
+    return new Response(
+      JSON.stringify({ error: "offline", message: "Network unavailable for API call." }),
+      {
+        status: 503,
+        statusText: "Service Unavailable",
+        headers: { "Content-Type": "application/json" }
+      }
+    );
+  }
+}
 
 async function handleNavigationRequest(event) {
   const { request } = event;
@@ -211,7 +250,8 @@ async function handleNavigationRequest(event) {
     const exactMatch =
       (await runtimeCache.match(request, { ignoreSearch: false })) ||
       (await runtimeCache.match(request, { ignoreSearch: true })) ||
-      (await staticCache.match(request, { ignoreSearch: true }));
+      (await staticCache.match(request, { ignoreSearch: true })) ||
+      (await staticCache.match(resolveUrl("./index.html")));
 
     if (exactMatch) return exactMatch;
 
@@ -266,11 +306,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (
-    url.origin !== self.location.origin ||
-    url.pathname.startsWith("/api/") ||
-    request.headers.has("range")
-  ) {
+  if (url.origin !== self.location.origin || request.headers.has("range")) {
+    return;
+  }
+
+  if (url.pathname.startsWith("/api/")) {
+    event.respondWith(handleApiRequest(event));
     return;
   }
 
