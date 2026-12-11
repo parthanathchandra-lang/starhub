@@ -1,0 +1,36 @@
+name: StarHub Circle CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate JSON files
+        run: |
+          node -e "
+            const fs = require('fs');
+            JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            console.log('package.json valid');
+          "
+
+      - name: Verify core files exist
+        run: |
+          test -f backend/api.js
+          test -f backend/auth.js
+          test -f backend/content.js
+          test -f src/components/web-frame.js
+          test -f src/screens/42-error-offline-empty.js
+          echo "All core files present"
