@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { TopBar } from '../components/top-bar';
-import { SITE_CONFIG } from '../../backend/api';
+import { supabase, SITE_CONFIG } from '../../backend/api';
 
 const INITIAL_DRAFTS = [
   { id: 'item-1', title: 'Intro Clip', status: 'approved', ageTag: 'All', categories: ['Entertainment'] },
@@ -16,9 +16,23 @@ export default function CreatorStudioScreen({
   const [list, setList] = useState(items);
   const [notice, setNotice] = useState('');
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
+    let nextNotice = 'Item removed from studio list.';
+
+    if (supabase) {
+      try {
+        const { error } = await supabase
+          .from('contents')
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
+      } catch {
+        nextNotice = 'Supabase delete fail hua, local list se hataya gaya.';
+      }
+    }
+
     setList((prev) => prev.filter((item) => item.id !== id));
-    setNotice('Item removed from studio list.');
+    setNotice(nextNotice);
   };
 
   return (
