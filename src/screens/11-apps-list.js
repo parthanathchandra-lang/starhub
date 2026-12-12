@@ -87,7 +87,7 @@ export default function AppsListScreen({
           );
         }}
       />
-      <BottomNav activeTab="games" onSelect={(tab) => onNavigate?.(tab)} />
+      <BottomNav activeTab="home" onSelect={(tab) => onNavigate?.(tab)} />
     </View>
   );
 }
