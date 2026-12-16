@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Hub Taxonomy & Filter Prototype</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #111827;
+      --accent-soft: #eef2ff;
+      --accent-text: #3730a3;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 { font-size: 1.35rem; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin: 2px 0 0; }
+
+    .hub-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+
+    .hub-tab {
+      border: 0;
+      background: transparent;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .hub-tab.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+
+    .chip.topic.is-selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .chip.mood.is-selected {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: #c7d2fe;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select, input[type="text"], button.btn {
+      font: inherit;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    button.btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button.btn.ghost {
+      cursor: pointer;
+      background: transparent;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .primary-badge {
+      background: #f1f5f9;
+      color: var(--text);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card h3 { margin: 4px 0; font-size: 1rem; }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Multi-Category Discovery Prototype</h1>
+        <p class="subtitle">Topic + Psychology/Mood tags • Multi-select OR/AND • Live Upload Test</p>
+      </div>
+      <nav class="hub-tabs" aria-label="Content Hubs">
+        <button class="hub-tab is-active" data-hub="videos">Videos</button>
+        <button class="hub-tab" data-hub="games_apps">Games &amp; Apps</button>
+        <button class="hub-tab" data-hub="images">Images</button>
+      </nav>
+    </header>
+
+    <section class="panel" aria-label="Filters">
+      <div class="section-label">Topics</div>
+      <div id="topic-chips" class="chip-row"></div>
+
+      <div class="section-label">Psychology &amp; Format</div>
+      <div id="mood-chips" class="chip-row"></div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span id="result-count"></span>
+          <label>
+            Logic:
+            <select id="match-mode">
+              <option value="OR">Match Any (OR)</option>
+              <option value="AND">Match All (AND)</option>
+            </select>
+          </label>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn ghost" id="clear-btn">Clear All</button>
+          <button type="button" class="btn primary" id="toggle-upload-btn">+ Add Test Item</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="upload-panel" class="panel" hidden>
+      <div class="section-label">Quick Creator Upload (1 Primary + Multi-Tags)</div>
+      <form id="upload-form">
+        <div class="upload-grid">
+          <div class="field">
+            <label for="item-title">Title</label>
+            <input id="item-title" type="text" placeholder="e.g. Zero-Config Edge Router" required />
+          </div>
+          <div class="field">
+            <label for="item-primary">Primary Topic</label>
+            <select id="item-primary"></select>
+          </div>
+          <div class="field">
+            <label for="item-secondary">Secondary Tags (comma separated)</label>
+            <input id="item-secondary" type="text" placeholder="e.g. Coding & Dev, Quick Tips" />
+          </div>
+          <div class="field">
+            <label for="item-mood">Mood / Format</label>
+            <select id="item-mood"></select>
+          </div>
+        </div>
+        <div style="margin-top: 12px; display: flex; gap: 8px;">
+          <button type="submit" class="btn primary">Publish to Feed</button>
+          <button type="button" class="btn ghost" id="cancel-upload-btn">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <main id="feed-grid" class="grid"></main>
+  </div>
+
+  <script>
+    const TAXONOMY = {
+      videos: {
+        topics: ["Gaming", "Tech & AI", "Education & How-To", "Comedy & Vlogs", "Music & Culture"],
+        moods: ["Trending", "Shorts", "Quick Tips", "Deep Dives", "Relaxing"]
+      },
+      games_apps: {
+        topics: ["Action & Arcade", "Strategy & Puzzle", "RPG & Simulation", "Productivity & AI", "Creative & Utilities"],
+        moods: ["Offline Ready", "Multiplayer", "Free", "New & Updated", "Lightweight"]
+      },
+      images: {
+        topics: ["Wallpapers & 3D", "UI, Web & Branding", "Illustration & Photo", "Desk, Home & Style"],
+        moods: ["4K / High-Res", "Portrait (9:16)", "Landscape (16:9)", "Moodboard Ready", "Fresh Drops"]
+      }
+    };
+
+    const ITEMS = [
+      { id: 1, hub: "videos", title: "Static Edge Architecture Explained", primary: "Tech & AI", tags: ["Tech & AI", "Deep Dives", "Trending"], meta: "14m • 1.2k views" },
+      { id: 2, hub: "videos", title: "60s CSS Grid Trick", primary: "Education & How-To", tags: ["Education & How-To", "Shorts", "Quick Tips"], meta: "0:58 • 4.8k views" },
+      { id: 3, hub: "videos", title: "Late Night Synth & Rain Mix", primary: "Music & Culture", tags: ["Music & Culture", "Relaxing"], meta: "1h 10m • Lo-Fi" },
+      { id: 4, hub: "games_apps", title: "Pocket Tactical Grid", primary: "Strategy & Puzzle", tags: ["Strategy & Puzzle", "Offline Ready", "Lightweight"], meta: "28 MB • Free" },
+      { id: 5, hub: "games_apps", title: "Snippet & Notes Vault", primary: "Productivity & AI", tags: ["Productivity & AI", "Offline Ready", "New & Updated"], meta: "14 MB • v2.4" },
+      { id: 6, hub: "games_apps", title: "Arena Co-Op Rush", primary: "Action & Arcade", tags: ["Action & Arcade", "Multiplayer", "Free"], meta: "65 MB • 4.7★" },
+      { id: 7, hub: "images", title: "Dark Glass Bento UI Kit", primary: "UI, Web & Branding", tags: ["UI, Web & Branding", "4K / High-Res", "Moodboard Ready"], meta: "PNG • 3840×2160" },
+      { id: 8, hub: "images", title: "Monochrome Desk Setup", primary: "Desk, Home & Style", tags: ["Desk, Home & Style", "Fresh Drops", "Landscape (16:9)"], meta: "JPG • Minimal" }
+    ];
+
+    let currentHub = "videos";
+    const selectedFilters = new Set();
+
+    const topicChipsEl = document.getElementById("topic-chips");
+    const moodChipsEl = document.getElementById("mood-chips");
+    const gridEl = document.getElementById("feed-grid");
+    const countEl = document.getElementById("result-count");
+    const modeSelect = document.getElementById("match-mode");
+    const clearBtn = document.getElementById("clear-btn");
+    const uploadPanel = document.getElementById("upload-panel");
+    const toggleUploadBtn = document.getElementById("toggle-upload-btn");
+    const cancelUploadBtn = document.getElementById("cancel-upload-btn");
+    const uploadForm = document.getElementById("upload-form");
+    const primarySelect = document.getElementById("item-primary");
+    const moodSelect = document.getElementById("item-mood");
+
+    function toggleFilter(label) {
+      selectedFilters.has(label) ? selectedFilters.delete(label) : selectedFilters.add(label);
+      render();
+    }
+
+    function renderChips() {
+      const { topics, moods } = TAXONOMY[currentHub];
+
+      topicChipsEl.innerHTML = "";
+      topics.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `chip topic${selectedFilters.has(t) ? " is-selected" : ""}`;
+        btn.textContent = t;
+        btn.onclick = () => toggleFilter(t);
+        topicChipsEl.appendChild(btn);
+      });
+
+      moodChipsEl.innerHTML = "";
+      moods.forEach((m) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `chip mood${selectedFilters.has(m) ? " is-selected" : ""}`;
+        btn.textContent = m;
+        btn.onclick = () => toggleFilter(m);
+        moodChipsEl.appendChild(btn);
+      });
+
+      primarySelect.innerHTML = topics.map((t) => `<option value="${t}">${t}</option>`).join("");
+      moodSelect.innerHTML = moods.map((m) => `<option value="${m}">${m}</option>`).join("");
+    }
+
+    function renderFeed() {
+      const mode = modeSelect.value;
+      const hubItems = ITEMS.filter((item) => item.hub === currentHub);
+
+      const filtered = selectedFilters.size === 0
+        ? hubItems
+        : hubItems.filter((item) => {
+            const filtersArr = [...selectedFilters];
+            return mode === "AND"
+              ? filtersArr.every((f) => item.tags.includes(f))
+              : filtersArr.some((f) => item.tags.includes(f));
+          });
+
+      countEl.textContent = `Showing ${filtered.length} of ${hubItems.length} items (${selectedFilters.size} active filter(s))`;
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `<div class="panel">No items match those filters. Try switching to <strong>Match Any (OR)</strong> or clicking <strong>Clear All</strong>.</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map((item) => `
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <span class="primary-badge">${item.primary}</span>
+              <span>${item.meta}</span>
+            </div>
+            <h3>${item.title}</h3>
+          </div>
+          <div class="tags">
+            ${item.tags.map((tag) => `<span class="tag">${tag}</span>`).join("")}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function render() {
+      renderChips();
+      renderFeed();
+    }
+
+    document.querySelectorAll(".hub-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".hub-tab").forEach((t) => t.classList.remove("is-active"));
+        tab.classList.add("is-active");
+        currentHub = tab.dataset.hub;
+        selectedFilters.clear();
+        render();
+      });
+    });
+
+    modeSelect.addEventListener("change", renderFeed);
+    clearBtn.addEventListener("click", () => {
+      selectedFilters.clear();
+      render();
+    });
+
+    toggleUploadBtn.addEventListener("click", () => {
+      uploadPanel.hidden = !uploadPanel.hidden;
+    });
+
+    cancelUploadBtn.addEventListener("click", () => {
+      uploadPanel.hidden = true;
+      uploadForm.reset();
+    });
+
+    uploadForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("item-title").value.trim();
+      const primary = primarySelect.value;
+      const mood = moodSelect.value;
+      const extra = document.getElementById("item-secondary").value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (!title) return;
+
+      const tags = [...new Set([primary, mood, ...extra])];
+      ITEMS.unshift({
+        id: Date.now(),
+        hub: currentHub,
+        title,
+        primary,
+        tags,
+        meta: "Just now • Custom"
+      });
+
+      uploadForm.reset();
+      uploadPanel.hidden = true;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
